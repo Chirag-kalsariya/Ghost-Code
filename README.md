@@ -17,14 +17,31 @@ The `.zip`, `.yml` and `.blockmap` files in each release power in-app updates. Y
 
 ### First launch
 
-The builds aren't signed with paid Apple or Microsoft certificates, so each OS warns you the first time:
+The builds aren't signed with paid Apple or Microsoft certificates, so each OS warns you the first time you open them. Nothing is wrong with the app: the OS just can't confirm who made it.
 
-- **Mac:** drag Ghost Code into Applications, then run this once in Terminal:
-  ```bash
-  xattr -cr "/Applications/Ghost Code.app"
-  ```
-  (or right-click the app → **Open** → **Open**).
-- **Windows:** when SmartScreen appears, click **More info → Run anyway**.
+#### Mac: "Ghost Code" Not Opened
+
+After you drag Ghost Code into Applications and open it, macOS shows:
+
+> **"Ghost Code" Not Opened**
+> Apple could not verify "Ghost Code" is free of malware that may harm your Mac or compromise your privacy.
+
+1. Click **Done**. Do **not** click *Move to Trash*.
+2. Open **Terminal** and run:
+   ```bash
+   xattr -cr "/Applications/Ghost Code.app"
+   ```
+3. Open Ghost Code again. It launches normally from now on.
+
+**No Terminal?** After clicking **Done**, go to **System Settings → Privacy & Security**, scroll down to the message *"Ghost Code" was blocked…*, click **Open Anyway**, and confirm with your password. (On recent macOS versions, right-click → **Open** no longer skips this warning.)
+
+**Repeat this after every update.** macOS flags each new download, so run the same `xattr` command after installing a new version.
+
+Why: Apple only trusts apps signed and notarized with a paid Apple Developer account ($99/year). Ghost Code is a free personal build, so it isn't. If the repo ever gets a Developer account, signing can be added to the workflow; then this warning disappears and Mac updates install automatically.
+
+#### Windows: SmartScreen
+
+When *"Windows protected your PC"* appears, click **More info → Run anyway**. Updates after that install automatically.
 
 ## What's different from upstream
 
@@ -41,7 +58,7 @@ Everything else is the same as the upstream release it was built from.
 ### App updates
 
 - **Windows:** fully automatic. Ghost Code checks this repo's releases, downloads the new version and installs it when you restart.
-- **Mac:** Ghost Code tells you when a new version is out. Apple only lets *signed* apps install their own updates, so clicking **Download** opens the release page; drag the new version into Applications. Your threads and settings are kept.
+- **Mac:** Ghost Code tells you when a new version is out. Apple only lets *signed* apps install their own updates, so clicking **Download** opens the release page; drag the new version into Applications, then run the `xattr` command from [First launch](#first-launch) again. Your threads and settings are kept.
 
 ## How telemetry is turned off
 
