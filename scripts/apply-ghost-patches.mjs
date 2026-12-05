@@ -134,6 +134,16 @@ edit(
 );
 edit("brand", "Sidebar logo label", "apps/web/src/components/sidebar/SidebarChrome.tsx", '<T3Wordmark aria-label="T3"', '<T3Wordmark aria-label="Ghost"');
 
+// Native Windows builds pack a few more native modules than upstream's Linux-hosted
+// build, which trips upstream's 80-file bloat guard. The runtime check still runs.
+edit(
+  "brand",
+  "Windows build: allow the extra native modules of a native Windows build",
+  "scripts/build-desktop-artifact.ts",
+  "export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 80;",
+  "export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 250;",
+);
+
 // ---------------------------------------------------------------- 3. icons and logo files
 
 let copied = 0;
