@@ -159,6 +159,12 @@ jobs:
             --build-version "${{ needs.check.outputs.version }}" \
             --verbose
 
+      - name: Check the built app for leftover T3 branding
+        shell: bash
+        env:
+          GHOST_PATCH_REPORT: ${{ runner.temp }}/patch-report.md
+        run: node .ghost/scripts/apply-ghost-patches.mjs . --check-built
+
       - name: Upload installer and update files
         uses: actions/upload-artifact@v4
         with:
@@ -168,7 +174,7 @@ jobs:
             release/*.dmg
             release/*.zip
             release/*.exe
-            release/*.yml
+            release/latest*.yml
             release/*.blockmap
 
       - name: Save failure details

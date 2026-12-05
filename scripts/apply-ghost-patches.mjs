@@ -24,7 +24,39 @@ if (!root) {
   process.exit(2);
 }
 
+const report = (line) => {
+  if (process.env.GHOST_PATCH_REPORT) appendFileSync(process.env.GHOST_PATCH_REPORT, `${line}\n`);
+};
 const here = dirname(fileURLToPath(import.meta.url));
+const T3_LOGO_SIGNATURE = "33.4509 93V47.56";
+const ATTRIBUTION = "based on the T3 Code source code";
+
+// --check-built: after compiling, scan the bundles that ship in the app.
+if (process.argv.includes("--check-built")) {
+  const builtDirs = ["apps/server/dist", "apps/web/dist", "apps/desktop/dist-electron"];
+  const found = [];
+  const scan = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) {
+        if (name !== "node_modules") scan(p);
+      } else if (/\.(js|mjs|cjs|html|css|json|svg|webmanifest)$/.test(name)) {
+        const text = readFileSync(p, "utf8").split(ATTRIBUTION).join("");
+        if (text.includes("T3 Code")) found.push(`"T3 Code" text in ${relative(root, p)}`);
+        if (text.includes(T3_LOGO_SIGNATURE)) found.push(`T3 logo artwork in ${relative(root, p)}`);
+      }
+    }
+  };
+  for (const d of builtDirs) if (existsSync(join(root, d))) scan(join(root, d));
+  for (const f of found) console.log(`FAILED  leftover branding in built app: ${f}`);
+  if (found.length > 0) {
+    report("### Leftover T3 branding in the built app\n");
+    for (const f of found) report(`- ${f}`);
+    process.exit(1);
+  }
+  console.log("ok      Built app has no T3 Code name or logo");
+  process.exit(0);
+}
 const brandingDir = join(here, "..", "branding", "files");
 const APP_NAME = "Ghost Code";
 const APP_ID = "com.chiragkalsariya.ghostcode";
@@ -33,9 +65,6 @@ const RELEASES_URL = `https://github.com/${UPDATE_REPO}/releases/latest`;
 
 const failures = [];
 const warnings = [];
-const report = (line) => {
-  if (process.env.GHOST_PATCH_REPORT) appendFileSync(process.env.GHOST_PATCH_REPORT, `${line}\n`);
-};
 
 function edit(kind, why, file, from, to) {
   const path = join(root, file);
@@ -164,6 +193,9 @@ console.log(`ok      Copied ${copied} Ghost Code icon and logo files`);
 
 const SCOPE = [
   "apps/web/src",
+  "apps/web/vite.config.ts",
+  "apps/desktop/vite.config.ts",
+  "apps/server/vite.config.ts",
   "apps/web/index.html",
   "apps/web/public",
   "apps/desktop/src",
@@ -175,8 +207,6 @@ const SCOPE = [
 ];
 const TEXT_EXT = /\.(ts|tsx|mts|js|mjs|cjs|json|html|nsh|svg|webmanifest|css|xml)$/;
 const SKIP = /(\.test\.|\.spec\.|\.bench\.|__tests__|\/test\/|\/tests\/|\/fixtures\/|TestHarness|testHarness|\/node_modules\/|\/dist\/)/;
-const ATTRIBUTION = "based on the T3 Code source code";
-
 const scopeFiles = SCOPE.flatMap((s) => {
   const p = join(root, s);
   if (!existsSync(p)) return [];
@@ -202,7 +232,6 @@ edit("brand", "Windows installer: recognise running Ghost Code (check)", "apps/d
 
 // ---------------------------------------------------------------- 5. leftover check
 
-const T3_LOGO_SIGNATURE = "33.4509 93V47.56";
 const leftovers = [];
 for (const file of scopeFiles) {
   const text = readFileSync(file, "utf8");

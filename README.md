@@ -66,7 +66,7 @@ You can still opt in yourself by setting `T3CODE_TELEMETRY_ENABLED=true` and `T3
 - **Logo:** upstream's T3 mark component is replaced with the ghost glyph; the Mac installer background is replaced too.
 - **Name:** "T3 Code" becomes "Ghost Code" across the app's interface, window titles, installer and file names.
 - **App ID:** `com.chiragkalsariya.ghostcode`, so Ghost Code installs alongside official T3 Code instead of over it.
-- **Leftover check:** after patching, the script scans everything that ships for leftover "T3 Code" text, the T3 logo artwork, or any upstream icon without a Ghost Code replacement. If it finds one, the build fails.
+- **Leftover checks:** after patching, the script scans the app's source for leftover "T3 Code" text, the T3 logo artwork, or any upstream icon without a Ghost Code replacement. After compiling, it scans the built app again. If either check finds anything, the build fails.
 
 Internal code names (such as `@t3tools/*` packages and `T3CODE_*` settings) are left alone. They aren't visible branding, and renaming them would break the app.
 
