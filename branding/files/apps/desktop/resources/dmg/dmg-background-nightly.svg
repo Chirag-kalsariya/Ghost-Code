@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="864" viewBox="0 0 640 432">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F7F6FC"/>
+      <stop offset="1" stop-color="#E7E4F4"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="432" fill="url(#bg)"/>
+  <g transform="translate(296 44) scale(.48)" fill="#2B2350" opacity=".9"><path fill-rule="evenodd" d="M18 47C18 26.5 32.3 10 50 10s32 16.5 32 37v40.5c0 2.6-3 3.9-4.9 2.1l-5.5-5.2a3 3 0 0 0-4.1 0l-5.4 5.1a3 3 0 0 1-4.1 0l-5.9-5.6a3 3 0 0 0-4.1 0l-5.9 5.6a3 3 0 0 1-4.1 0l-5.4-5.1a3 3 0 0 0-4.1 0l-5.5 5.2c-1.9 1.8-4.9.5-4.9-2.1ZM40 36.5a5.5 7 0 1 0 0 14 5.5 7 0 1 0 0-14Zm20 0a5.5 7 0 1 0 0 14 5.5 7 0 1 0 0-14Z"/></g>
+  <text x="320" y="118" fill="#2B2350" font-family="Helvetica" font-size="23" font-weight="700" text-anchor="middle">Drag Ghost Code (Nightly) into Applications.</text>
+  <path d="M270 204Q320 179 370 204M358 190L370 204L351 209" stroke="#6E66A8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="320" y="367" fill="#6E6A86" font-family="Helvetica" font-size="12" font-weight="400" text-anchor="middle">Once copied, open it from Applications.</text>
+  <text x="320" y="404" fill="#9A96B0" font-family="Helvetica" font-size="10" text-anchor="middle">Unofficial build based on the T3 Code source code. Not affiliated with T3 Tools, Inc.</text>
+</svg>
