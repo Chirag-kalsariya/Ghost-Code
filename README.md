@@ -99,7 +99,7 @@ The workflow runs **daily at 10:41 UTC**, whenever you push a change to the patc
 
 1. Looks up the latest **stable** upstream release. If `v<version>` is already released here, it stops.
 2. Checks out that exact upstream release and applies the patches.
-3. Builds the Mac `.dmg` (macOS runner) and Windows `.exe` (Windows runner), with this repo baked in as the update feed.
+3. Builds the Linux server package that Windows uses for its WSL backend (Linux runner), then the Mac `.dmg` (macOS runner) and Windows `.exe` (Windows runner, with that Linux server bundled in), with this repo baked in as the update feed.
 4. Publishes them as release **Ghost Code <version>**, tagged `v<version>`.
 
 Ghost Code's version number always matches the upstream release it was built from.
