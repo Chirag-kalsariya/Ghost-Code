@@ -88,9 +88,105 @@ jobs:
             echo "build=$build"
           } >> "$GITHUB_OUTPUT"
 
+  wsl-runtime:
+    # Windows runs the server inside WSL when that backend is selected. This
+    # builds the Linux server package the Windows installer bundles for it.
+    name: Build Linux server for Windows WSL
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Check out upstream T3 Code
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.UPSTREAM }}
+          ref: ${{ needs.check.outputs.ref }}
+          fetch-depth: 1
+          sparse-checkout: |
+            /*
+            !/.repos/
+          sparse-checkout-cone-mode: false
+
+      - name: Check out Ghost Code patches
+        uses: actions/checkout@v4
+        with:
+          path: .ghost
+
+      - name: Apply Ghost Code patches
+        env:
+          GHOST_UPDATE_REPOSITORY: ${{ github.repository }}
+          GHOST_PATCH_REPORT: ${{ runner.temp }}/patch-report.md
+        run: node .ghost/scripts/apply-ghost-patches.mjs .
+
+      - name: Set up Node, pnpm and dependencies
+        uses: ./.github/actions/setup-ci-deps
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set version
+        run: node scripts/update-release-package-versions.ts "${{ needs.check.outputs.version }}"
+
+      - name: Build server and web bundle
+        env:
+          T3CODE_TELEMETRY_CHANNEL: dev
+        run: |
+          script="$(node -p "require('./package.json').scripts['build:desktop:bundle'] ? 'build:desktop:bundle' : 'build:desktop'")"
+          if [[ "$script" == "build:desktop" ]]; then sudo apt-get update && sudo apt-get install -y libsecret-1-dev pkg-config; fi
+          vp run "$script"
+
+      - name: Check the built server for leftover T3 branding
+        env:
+          GHOST_PATCH_REPORT: ${{ runner.temp }}/patch-report.md
+        run: node .ghost/scripts/apply-ghost-patches.mjs . --check-built
+
+      - name: Apply web client icons
+        run: node scripts/apply-web-brand-assets.ts production apps/server/dist/client
+
+      - name: Build resource monitor
+        run: |
+          cargo build --locked --release --manifest-path native/resource-monitor/Cargo.toml --target x86_64-unknown-linux-gnu
+          mkdir -p "$RUNNER_TEMP/cli-resource-monitor/linux-x64"
+          cp native/resource-monitor/target/x86_64-unknown-linux-gnu/release/t3-resource-monitor "$RUNNER_TEMP/cli-resource-monitor/linux-x64/"
+
+      - name: Build CLI executable
+        env:
+          T3CODE_TELEMETRY_CHANNEL: dev
+        run: node apps/server/scripts/cli.ts build-exe --verbose
+
+      - name: Install patchelf
+        run: command -v patchelf || { sudo apt-get update && sudo apt-get install -y patchelf; }
+
+      - name: Build Linux server archive
+        run: |
+          node scripts/build-cli-archive.ts \
+            --platform linux \
+            --arch x64 \
+            --version "${{ needs.check.outputs.version }}" \
+            --resource-monitor-dir "$RUNNER_TEMP/cli-resource-monitor" \
+            --output-dir release-cli
+
+      - name: Smoke-test the archive
+        run: node scripts/smoke-cli-archive.ts --archive release-cli/* --expect-version "${{ needs.check.outputs.version }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wsl-runtime-x64
+          path: release-cli/*.tar.gz
+          if-no-files-found: error
+
+      - name: Save failure details
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: patch-report-wsl
+          path: ${{ runner.temp }}/patch-report.md
+          if-no-files-found: ignore
+
   build:
     name: Build ${{ matrix.label }}
-    needs: check
+    needs: [check, wsl-runtime]
     if: needs.check.outputs.build == 'true'
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
@@ -144,6 +240,13 @@ jobs:
         shell: bash
         run: node scripts/update-release-package-versions.ts "${{ needs.check.outputs.version }}"
 
+      - name: Download Linux server for WSL
+        if: matrix.platform == 'win'
+        uses: actions/download-artifact@v4
+        with:
+          name: wsl-runtime-x64
+          path: wsl-runtime
+
       - name: Build installer
         shell: bash
         env:
@@ -152,12 +255,17 @@ jobs:
           T3CODE_TELEMETRY_CHANNEL: dev
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
         run: |
+          args=()
+          if [[ "${{ matrix.platform }}" == "win" ]]; then
+            args+=(--wsl-runtime "$(ls "$GITHUB_WORKSPACE"/wsl-runtime/t3-*-linux-x64.tar.gz)")
+          fi
           vp run dist:desktop:artifact \
             --platform "${{ matrix.platform }}" \
             --target "${{ matrix.target }}" \
             --arch "${{ matrix.arch }}" \
             --build-version "${{ needs.check.outputs.version }}" \
-            --verbose
+            --verbose \
+            ${args[@]+"${args[@]}"}
 
       - name: Check the built app for leftover T3 branding
         shell: bash
@@ -220,7 +328,7 @@ jobs:
 
   notify:
     name: Open an issue on failure
-    needs: [check, build, release]
+    needs: [check, wsl-runtime, build, release]
     if: failure()
     runs-on: ubuntu-latest
     timeout-minutes: 5

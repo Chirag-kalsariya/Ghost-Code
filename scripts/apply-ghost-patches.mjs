@@ -163,6 +163,14 @@ edit(
 );
 edit("brand", "Sidebar logo label", "apps/web/src/components/sidebar/SidebarChrome.tsx", '<T3Wordmark aria-label="T3"', '<T3Wordmark aria-label="Ghost"');
 
+edit(
+  "brand",
+  "Publisher / company name shown by Windows (was T3 Tools)",
+  "scripts/build-desktop-artifact.ts",
+  '    author: "T3 Tools",',
+  '    author: "Chirag Kalsariya",',
+);
+
 // Native Windows builds pack a few more native modules than upstream's Linux-hosted
 // build, which trips upstream's 80-file bloat guard. The runtime check still runs.
 edit(
@@ -237,6 +245,7 @@ for (const file of scopeFiles) {
   const text = readFileSync(file, "utf8");
   const rel = relative(root, file);
   if (text.split(ATTRIBUTION).join("").includes("T3 Code")) leftovers.push(`"T3 Code" text in ${rel}`);
+  if (/author:\s*"T3 Tools"|"author":\s*"T3 Tools"/.test(text)) leftovers.push(`"T3 Tools" set as author/publisher in ${rel}`);
   if (text.includes(T3_LOGO_SIGNATURE)) leftovers.push(`T3 logo artwork in ${rel}`);
 }
 for (const dir of ["assets/prod", "assets/nightly", "apps/web/public"]) {
