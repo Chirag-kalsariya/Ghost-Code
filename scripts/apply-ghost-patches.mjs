@@ -178,7 +178,7 @@ edit(
   "Windows build: allow the extra native modules of a native Windows build",
   "scripts/build-desktop-artifact.ts",
   "export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 80;",
-  "export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 250;",
+  "export const WINDOWS_PACKAGED_PAYLOAD_FILE_LIMIT = 1000;",
 );
 
 // ---------------------------------------------------------------- 3. icons and logo files

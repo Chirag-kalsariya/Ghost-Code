@@ -267,6 +267,15 @@ jobs:
             --verbose \
             ${args[@]+"${args[@]}"}
 
+      - name: Show what the Windows app contains
+        if: always() && matrix.platform == 'win'
+        shell: bash
+        run: |
+          dir="$(ls -d release/win-unpacked 2>/dev/null || true)"
+          [[ -n "$dir" ]] || { echo "no win-unpacked folder"; exit 0; }
+          echo "Total files: $(find "$dir" -type f | wc -l)"
+          find "$dir" -type f | sed -E "s#^$dir/##" | awk -F/ '{ key=$1; if (NF>3) key=$1"/"$2"/"$3"/"$4; else if (NF>2) key=$1"/"$2"/"$3; n[key]++ } END { for (k in n) print n[k], k }' | sort -rn | head -40
+
       - name: Check the built app for leftover T3 branding
         shell: bash
         env:
