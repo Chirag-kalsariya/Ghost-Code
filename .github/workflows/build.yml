@@ -269,12 +269,16 @@ jobs:
 
       - name: Show what the Windows app contains
         if: always() && matrix.platform == 'win'
+        continue-on-error: true
         shell: bash
         run: |
-          dir="$(ls -d release/win-unpacked 2>/dev/null || true)"
-          [[ -n "$dir" ]] || { echo "no win-unpacked folder"; exit 0; }
-          echo "Total files: $(find "$dir" -type f | wc -l)"
-          find "$dir" -type f | sed -E "s#^$dir/##" | awk -F/ '{ key=$1; if (NF>3) key=$1"/"$2"/"$3"/"$4; else if (NF>2) key=$1"/"$2"/"$3; n[key]++ } END { for (k in n) print n[k], k }' | sort -rn | head -40
+          exe="$(ls release/*.exe 2>/dev/null | head -1)"
+          [[ -n "$exe" ]] || { echo "no installer built"; exit 0; }
+          tmp="$RUNNER_TEMP/payload"; rm -rf "$tmp"; mkdir -p "$tmp"
+          7z x -y -o"$tmp" "$exe" '$PLUGINSDIR/app-64.7z' >/dev/null
+          7z l -slt "$tmp/\$PLUGINSDIR/app-64.7z" | awk -F' = ' '/^Path = /{p=$2} /^Attributes = /{ if ($2 !~ /D/) print p }' | tr '\\' '/' > "$tmp/files.txt"
+          echo "Total files: $(wc -l < "$tmp/files.txt")"
+          awk -F/ '{ key=$1; if (NF>3) key=$1"/"$2"/"$3"/"$4; else if (NF>2) key=$1"/"$2"/"$3; n[key]++ } END { for (k in n) print n[k], k }' "$tmp/files.txt" | sort -rn | head -40
 
       - name: Check the built app for leftover T3 branding
         shell: bash

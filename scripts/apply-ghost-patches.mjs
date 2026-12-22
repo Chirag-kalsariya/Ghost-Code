@@ -171,8 +171,10 @@ edit(
   '    author: "Chirag Kalsariya",',
 );
 
-// Native Windows builds pack a few more native modules than upstream's Linux-hosted
-// build, which trips upstream's 80-file bloat guard. The runtime check still runs.
+// Built natively on Windows, the app also ships a V8 compile cache for the server
+// (~240 small files, faster startup) that upstream's Linux-hosted cross build
+// can't generate, so upstream's 80-file bloat guard is too tight. The runtime
+// check still runs.
 edit(
   "brand",
   "Windows build: allow the extra native modules of a native Windows build",
